@@ -71,7 +71,12 @@ try {
   await page.click('#btnSettings');
   assert.equal(await page.evaluate(() => document.getElementById('pm').contains(document.activeElement)), true);
   await page.click('#btnTestSound');
-  await page.waitForFunction(() => document.getElementById('audioStatus').textContent === 'On');
+  await page.waitForFunction(() => document.getElementById('audioStatus').textContent === 'On', null, { timeout: 15000 })
+    .catch(async error => {
+      const status = await page.locator('#audioStatus').textContent();
+      const state = await page.evaluate(async () => (await import('/js/audio.js')).Audio.ctx?.state ?? 'none');
+      throw new Error(`Expected audioStatus "On", got ${JSON.stringify(status)} (AudioContext state: ${state})`, { cause: error });
+    });
   await page.locator('#s_vol').press('Home');
   assert.equal(await page.locator('#audioStatus').textContent(), 'Volume at zero');
   const moveDown = page.getByRole('button', { name: 'Move Down: S' });
